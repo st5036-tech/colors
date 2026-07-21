@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English Memory Match Game for Kids</title>
+    <!-- Tailwind CSS for modern styling and responsiveness -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background: linear-gradient(135deg, #fbcfe8 0%, #bae6fd 50%, #fef08a 100%);
+            min-height: 100vh;
+        }
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+        /* Custom animations for confetti */
+        @keyframes fall {
+            0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(105vh) rotate(360deg); opacity: 0; }
+        }
+        .confetti-piece {
+            position: fixed;
+            top: -10vh;
+            width: 12px;
+            height: 16px;
+            background-color: #ffd700;
+            animation: fall 3s linear infinite;
+            z-index: 100;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-between p-4 md:p-6">
+
+    <!-- Header / Navbar -->
+    <header class="w-full max-w-4xl bg-white/80 backdrop-blur-md rounded-2xl p-4 shadow-xl mb-4 flex flex-wrap items-center justify-between gap-4 border-4 border-yellow-300">
+        <div class="flex items-center gap-3">
+            <span class="text-3xl md:text-4xl">🌟</span>
+            <h1 class="text-xl md:text-3xl font-bold text-indigo-600 drop-shadow-sm">English Memory Adventure</h1>
+        </div>
+        <div class="flex items-center gap-3 md:gap-6 text-sm md:text-base font-semibold text-gray-700">
+            <div class="bg-yellow-100 px-3 py-1.5 rounded-full border-2 border-yellow-300 flex items-center gap-1 shadow-inner">
+                <span>⭐ Level:</span> <span id="current-level-badge" class="text-indigo-600 font-bold">1</span>/3
+            </div>
+            <div class="bg-blue-100 px-3 py-1.5 rounded-full border-2 border-blue-300 flex items-center gap-1 shadow-inner">
+                <span>⏱️ Time:</span> <span id="timer-display" class="font-bold text-blue-600">00:00</span>
+            </div>
+            <div class="bg-pink-100 px-3 py-1.5 rounded-full border-2 border-pink-300 flex items-center gap-1 shadow-inner">
+                <span>🔄 Moves:</span> <span id="moves-display" class="font-bold text-pink-600">0</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Progress Bar Section -->
+    <div class="w-full max-w-4xl mb-4 bg-white/60 p-3 rounded-xl shadow-md border-2 border-indigo-200">
+        <div class="flex justify-between text-xs md:text-sm font-bold text-indigo-700 mb-1">
+            <span id="level-title">Level 1: Colors</span>
+            <span id="encouragement-text" class="text-pink-600 animate-pulse">Let's Play!</span>
+        </div>
+        <div class="w-full bg-gray-200 h-4 rounded-full overflow-hidden p-0.5 border border-indigo-100 shadow-inner">
+            <div id="progress-bar" class="bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 h-full rounded-full transition-all duration-500 w-1/3"></div>
+        </div>
+    </div>
+
+    <!-- Main Game Arena -->
+    <main class="w-full max-w-4xl flex-grow flex flex-col items-center justify-center bg-white/90 backdrop-blur-md rounded-3xl p-4 md:p-8 shadow-2xl border-4 border-purple-300 relative mb-4">
+        
+        <!-- Game Grid Container -->
+        <div id="game-grid" class="grid grid-cols-4 gap-3 md:gap-5 w-full max-w-3xl aspect-square md:aspect-auto">
+            <!-- Dynamically injected cards go here -->
+        </div>
+
+        <!-- Victory / Level Complete Modal (Hidden by default) -->
+        <div id="level-complete-modal" class="hidden absolute inset-0 bg-black/50 backdrop-blur-sm rounded-3xl flex items-center justify-center p-4 z-50">
+            <div class="bg-white rounded-3xl p-6 md:p-8 text-center max-w-md w-full border-8 border-yellow-400 shadow-2xl transform scale-100 transition-transform">
+                <div class="text-5xl md:text-6xl mb-2">🎉</div>
+                <h2 id="modal-title" class="text-2xl md:text-3xl font-bold text-indigo-600 mb-2">Great Job!</h2>
+                <p id="modal-message" class="text-gray-600 text-sm md:text-base mb-6">You successfully completed this level!</p>
+                <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                    <button id="next-level-btn" class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-6 rounded-2xl shadow-lg transform active:scale-95 transition cursor-pointer text-lg">Next Level 🚀</button>
+                    <button id="restart-level-btn" class="bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-3 px-6 rounded-2xl shadow-lg transform active:scale-95 transition cursor-pointer text-sm">Play Again 🔄</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Final Victory / Complete All Levels Modal -->
+        <div id="final-modal" class="hidden absolute inset-0 bg-black/60 backdrop-blur-md rounded-3xl flex items-center justify-center p-4 z-50">
+            <div class="bg-gradient-to-br from-yellow-100 via-pink-100 to-indigo-100 rounded-3xl p-6 md:p-8 text-center max-w-lg w-full border-8 border-pink-400 shadow-2xl">
+                <div class="text-6xl md:text-7xl mb-2 animate-bounce">🏆</div>
+                <h2 class="text-3xl md:text-4xl font-extrabold text-indigo-700 mb-2">Congratulations!</h2>
+                <p class="text-gray-700 font-medium text-base md:text-lg mb-4">You completed all three levels!</p>
+                
+                <div class="bg-white/80 p-4 rounded-2xl shadow-inner mb-6 flex justify-around text-gray-800 font-bold text-sm md:text-base">
+                    <div>⏱️ Time: <span id="final-time" class="text-blue-600">00:00</span></div>
+                    <div>🔄 Moves: <span id="final-moves" class="text-pink-600">0</span></div>
+                    <div>⭐ Score: <span id="final-score" class="text-indigo-600">100</span></div>
+                </div>
+
+                <button id="play-again-all-btn" class="bg-gradient-to-r from-pink-500 to-indigo-600 hover:from-pink-600 hover:to-indigo-700 text-white font-bold py-3 px-8 rounded-2xl shadow-xl transform active:scale-95 transition cursor-pointer text-xl w-full">Play Again from Level 1 🌟</button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer Action Controls -->
+    <footer class="w-full max-w-4xl flex flex-wrap justify-between items-center gap-4 bg-white/80 backdrop-blur-md rounded-2xl p-4 shadow-xl border-4 border-indigo-200">
+        <button id="restart-game-btn" class="bg-red-400 hover:bg-red-500 text-white font-bold py-2.5 px-6 rounded-xl shadow-md transition transform active:scale-95 cursor-pointer flex items-center gap-2">
+            <span>🔄</span> Restart Game
+        </button>
+        <div id="encouragement-box" class="text-purple-700 font-bold text-base md:text-lg italic">
+            "Keep Going, You're Doing Great!"
+        </div>
+        <button id="skip-level-btn" class="bg-indigo-400 hover:bg-indigo-500 text-white font-bold py-2.5 px-6 rounded-xl shadow-md transition transform active:scale-95 cursor-pointer hidden">
+            Next Level ➡️
+        </button>
+    </footer>
+
+    <!-- Game Logic Script -->
+    <script>
+        // Game State Variables
+        let currentLevel = 1;
+        let moves = 0;
+        let score = 0;
+        let timerSeconds = 0;
+        let timerInterval = null;
+        let isGameStarted = false;
+        let flippedCards = [];
+        let matchedPairs = 0;
+        let isProcessing = false;
+
+        // Encouragement Messages Array
+        const messages = [
+            "Great Job!",
+            "Excellent!",
+            "Amazing!",
+            "Keep Going!",
+            "You Did It!",
+            "Fantastic!",
+            "Super Star! ⭐"
+        ];
+
+        // Level Definitions
+        // Level 1: Colors (8 pairs = 16 cards)
+        const level1Data = [
+            { name: "Red", bg: "bg-red-500", text: "text-white", shape: "❤️" },
+            { name: "Blue", bg: "bg-blue-500", text: "text-white", shape: "💧" },
+            { name: "Yellow", bg: "bg-yellow-400", text: "text-gray-900", shape: "⭐" },
+            { name: "Green", bg: "bg-green-500", text: "text-white", shape: "🍀" },
+            { name: "Orange", bg: "bg-orange-500", text: "text-white", shape: "🍊" },
+            { name: "Purple", bg: "bg-purple-500", text: "text-white", shape: "🍇" },
+            { name: "Pink", bg: "bg-pink-400", text: "text-white", shape: "🌸" },
+            { name: "Brown", bg: "bg-amber-800", text: "text-white", shape: "🪵" }
+        ];
+
+        // Level 2: Animals and Colors (8 pairs = 16 cards)
+        const level2Data = [
+            { name: "Yellow Duck", bg: "bg-yellow-300", text: "text-gray-900", shape: "🐥" },
+            { name: "Brown Bear", bg: "bg-amber-700", text: "text-white", shape: "🐻" },
+            { name: "Pink Pig", bg: "bg-pink-300", text: "text-gray-900", shape: "🐷" },
+            { name: "Green Frog", bg: "bg-green-400", text: "text-gray-900", shape: "🐸" },
+            { name: "Orange Fox", bg: "bg-orange-500", text: "text-white", shape: "🦊" },
+            { name: "Blue Bird", bg: "bg-blue-400", text: "text-white", shape: "🐦" },
+            { name: "Purple Fish", bg: "bg-purple-400", text: "text-white", shape: "🐠" },
+            { name: "Red Ladybug", bg: "bg-red-500", text: "text-white", shape: "🐞" }
+        ];
+
+        // Level 3: Animals without audio (8 pairs = 16 cards)
+        const level3Data = [
+            { name: "Lion", bg: "bg-amber-500", text: "text-white", shape: "🦁" },
+            { name: "Elephant", bg: "bg-slate-400", text: "text-white", shape: "🐘" },
+            { name: "Zebra", bg: "bg-zinc-800", text: "text-white", shape: "🦓" },
+            { name: "Monkey", bg: "bg-yellow-700", text: "text-white", shape: "🐒" },
+            { name: "Tiger", bg: "bg-orange-600", text: "text-white", shape: "🐅" },
+            { name: "Rabbit", bg: "bg-stone-200", text: "text-gray-900", shape: "🐰" },
+            { name: "Turtle", bg: "bg-emerald-600", text: "text-white", shape: "🐢" },
+            { name: "Dolphin", bg: "bg-cyan-500", text: "text-white", shape: "🐬" }
+        ];
+
+        // DOM Element References
+        const gameGrid = document.getElementById('game-grid');
+        const timerDisplay = document.getElementById('timer-display');
+        const movesDisplay = document.getElementById('moves-display');
+        const currentLevelBadge = document.getElementById('current-level-badge');
+        const levelTitle = document.getElementById('level-title');
+        const encouragementText = document.getElementById('encouragement-text');
+        const encouragementBox = document.getElementById('encouragement-box');
+        const progressBar = document.getElementById('progress-bar');
+        
+        const levelCompleteModal = document.getElementById('level-complete-modal');
+        const finalModal = document.getElementById('final-modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalMessage = document.getElementById('modal-message');
+        
+        const nextLevelBtn = document.getElementById('next-level-btn');
+        const restartLevelBtn = document.getElementById('restart-level-btn');
+        const restartGameBtn = document.getElementById('restart-game-btn');
+        const playAgainAllBtn = document.getElementById('play-again-all-btn');
+        const skipLevelBtn = document.getElementById('skip-level-btn');
+
+        // Text-to-Speech Helper Function
+        function speakText(text) {
+            if (currentLevel === 3) return; // Level 3 has no audio
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel(); // Stop prior speeches
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'en-US';
+                utterance.rate = 0.9; // Slightly slower for kids
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        // Random Encouragement Selector
+        function updateEncouragement() {
+            const randomMsg = messages[Math.floor(Math.random() * messages.length)];
+            encouragementText.textContent = randomMsg;
+            encouragementBox.textContent = `"${randomMsg} Keep Learning!"`;
+        }
+
+        // Timer Functions
+        function startTimer() {
+            if (isGameStarted) return;
+            isGameStarted = true;
+            timerSeconds = 0;
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timerSeconds++;
+                const mins = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+                const secs = String(timerSeconds % 60).padStart(2, '0');
+                timerDisplay.textContent = `${mins}:${secs}`;
+            }, 1000);
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+        }
+
+        // Initialize Level
+        function loadLevel(level) {
+            currentLevel = level;
+            currentLevelBadge.textContent = level;
+            moves = 0;
+            movesDisplay.textContent = moves;
+            matchedPairs = 0;
+            flippedCards = [];
+            isProcessing = false;
+            isGameStarted = false;
+            stopTimer();
+            timerDisplay.textContent = "00:00";
+            
+            levelCompleteModal.classList.add('hidden');
+            finalModal.classList.add('hidden');
+
+            let currentLevelSource = level1Data;
+            if (level === 2) {
+                levelTitle.textContent = "Level 2: Animals & Colors";
+                currentLevelSource = level2Data;
+                progressBar.style.width = "66%";
+            } else if (level === 3) {
+                levelTitle.textContent = "Level 3: Animals (No Audio)";
+                currentLevelSource = level3Data;
+                progressBar.style.width = "100%";
+            } else {
+                levelTitle.textContent = "Level 1: Colors";
+                currentLevelSource = level1Data;
+                progressBar.style.width = "33%";
+            }
+
+            // Duplicate data to create pairs and shuffle
+            const cardPairs = [...currentLevelSource, ...currentLevelSource];
+            shuffleArray(cardPairs);
+
+            // Render cards to grid
+            gameGrid.innerHTML = '';
+            cardPairs.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = "perspective-1000 w-full h-24 md:h-28 cursor-pointer select-none";
+                card.dataset.name = item.name;
+                card.dataset.index = index;
+
+                card.innerHTML = `
+                    <div class="relative w-full h-full duration-500 transform-style-3d card-inner rounded-2xl shadow-lg border-2 border-indigo-200">
+                        <!-- Card Front (Hidden side) -->
+                        <div class="absolute inset-0 w-full h-full bg-gradient-to-tr from-indigo-500 to-purple-500 rounded-2xl flex items-center justify-center backface-hidden text-white text-3xl shadow-md hover:scale-105 transition">
+                            ❓
+                        </div>
+                        <!-- Card Back (Revealed side) -->
+                        <div class="absolute inset-0 w-full h-full ${item.bg} ${item.text} rounded-2xl flex flex-col items-center justify-center backface-hidden rotate-y-180 p-2 text-center shadow-inner">
+                            <span class="text-3xl md:text-4xl mb-1">${item.shape}</span>
+                            <span class="text-xs md:text-sm font-bold tracking-wide drop-shadow">${item.name}</span>
+                        </div>
+                    </div>
+                `;
+
+                card.addEventListener('click', () => handleCardClick(card, item));
+                gameGrid.appendChild(card);
+            });
+
+            updateEncouragement();
+        }
+
+        // Shuffle utility
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        // Handle Card Click Logic
+        function handleCardClick(cardElement, itemData) {
+            if (isProcessing) return;
+            if (cardElement.classList.contains('matched')) return;
+            if (flippedCards.includes(cardElement)) return; // Can't click same card twice
+
+            startTimer();
+
+            // Flip Card Animation via CSS class manipulation
+            const innerCard = cardElement.querySelector('.card-inner');
+            innerCard.style.transform = 'rotateY(180deg)';
+            flippedCards.push({ element: cardElement, data: itemData });
+
+            // Play Pronunciation Audio if Level 1 or 2
+            speakText(itemData.name);
+
+            // Check if two cards are flipped
+            if (flippedCards.length === 2) {
+                moves++;
+                movesDisplay.textContent = moves;
+                isProcessing = true;
+
+                const [card1, card2] = flippedCards;
+
+                if (card1.data.name === card2.data.name) {
+                    // Match found!
+                    card1.element.classList.add('matched');
+                    card2.element.classList.add('matched');
+                    matchedPairs++;
+                    isProcessing = false;
+                    flippedCards = [];
+                    updateEncouragement();
+
+                    // Check if level is complete (8 pairs)
+                    if (matchedPairs === 8) {
+                        stopTimer();
+                        setTimeout(showLevelCompleteModal, 600);
+                    }
+                } else {
+                    // No match, flip back after 1 second
+                    setTimeout(() => {
+                        card1.element.querySelector('.card-inner').style.transform = 'rotateY(0deg)';
+                        card2.element.querySelector('.card-inner').style.transform = 'rotateY(0deg)';
+                        flippedCards = [];
+                        isProcessing = false;
+                    }, 1000);
+                }
+            }
+        }
+
+        // Level Complete Modal Handler
+        function showLevelCompleteModal() {
+            if (currentLevel < 3) {
+                modalTitle.textContent = messages[Math.floor(Math.random() * messages.length)];
+                modalMessage.textContent = `Wonderful! You finished Level ${currentLevel} in ${timerDisplay.textContent} with ${moves} moves!`;
+                nextLevelBtn.textContent = `Start Level ${currentLevel + 1} 🚀`;
+                levelCompleteModal.classList.remove('hidden');
+            } else {
+                // All 3 levels completed!
+                showFinalVictoryScreen();
+            }
+        }
+
+        // Final Victory Screen
+        function showFinalVictoryScreen() {
+            const finalMins = timerDisplay.textContent;
+            document.getElementById('final-time').textContent = finalMins;
+            document.getElementById('final-moves').textContent = moves;
+            
+            // Calculate pseudo score
+            const calculatedScore = Math.max(10, 500 - (moves * 5) - (timerSeconds));
+            document.getElementById('final-score').textContent = calculatedScore;
+
+            finalModal.classList.remove('hidden');
+            launchConfetti();
+        }
+
+        // Confetti Generator
+        function launchConfetti() {
+            const colors = ['#f43f5e', '#ec4899', '#8b5cf6', '#3b82f6', '#10b981', '#f59e0b'];
+            for (let i = 0; i < 70; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti-piece';
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                confetti.style.animationDelay = (Math.random() * 1.5) + 's';
+                document.body.appendChild(confetti);
+
+                setTimeout(() => {
+                    confetti.remove();
+                }, 5000);
+            }
+        }
+
+        // Event Listeners for Buttons
+        nextLevelBtn.addEventListener('click', () => {
+            if (currentLevel < 3) {
+                loadLevel(currentLevel + 1);
+            }
+        });
+
+        restartLevelBtn.addEventListener('click', () => {
+            loadLevel(currentLevel);
+        });
+
+        restartGameBtn.addEventListener('click', () => {
+            loadLevel(1);
+        });
+
+        playAgainAllBtn.addEventListener('click', () => {
+            loadLevel(1);
+        });
+
+        // Initialize Game on Window Load
+        window.onload = function() {
+            loadLevel(1);
+        };
+    </script>
+</body>
+</html>
